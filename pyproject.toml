@@ -9,6 +9,7 @@ dependencies = [
     "pyarrow",
     "httpx",
     "matplotlib",
+    "holidays",
 ]
 
 [dependency-groups]
@@ -19,10 +20,12 @@ dev = [
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["notebooks"]
 target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
