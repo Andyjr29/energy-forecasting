@@ -1,0 +1,29 @@
+[project]
+name = "energy-forecasting"
+version = "0.1.0"
+description = "Prévision de la demande électrique à H+1 et H+24 avec intervalles de confiance (RTE éCO2mix + Open-Meteo)"
+requires-python = ">=3.11"
+dependencies = [
+    "polars",
+    "duckdb",
+    "pyarrow",
+    "httpx",
+    "matplotlib",
+]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pytest",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
