@@ -1,4 +1,4 @@
-# 05-energy-forecasting
+# energy-forecasting
 
 Prévision de la demande électrique française à H+1 et H+24 avec intervalles de confiance (P10 / P50 / P90).
 
