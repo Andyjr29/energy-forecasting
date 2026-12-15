@@ -1,0 +1,127 @@
+{
+  "H+1": {
+    "horizon_heures": 1,
+    "variables": [
+      "conso_lag_1h",
+      "conso_lag_24h",
+      "conso_lag_168h",
+      "conso_moy_24h",
+      "conso_moy_168h",
+      "conso_std_24h",
+      "temp_cible",
+      "temp_moy_24h",
+      "temp_delta_24h",
+      "heure",
+      "jour_semaine",
+      "mois",
+      "jour_annee",
+      "week_end",
+      "ferie",
+      "veille_ferie",
+      "lendemain_ferie",
+      "heure_sin",
+      "heure_cos",
+      "jsem_sin",
+      "jsem_cos",
+      "an_sin",
+      "an_cos"
+    ],
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "fichiers": {
+      "0.1": "lgbm_h1_q10.txt",
+      "0.5": "lgbm_h1_q50.txt",
+      "0.9": "lgbm_h1_q90.txt"
+    },
+    "periode_cibles_entrainement": [
+      "2012-01-07 23:00:00+00:00",
+      "2026-08-31 21:00:00+00:00"
+    ],
+    "n_lignes_entrainement": 128399,
+    "calibration": {
+      "methode": "cqr_abs",
+      "niveau": 0.8,
+      "decalage": 155.19996726985846,
+      "fenetre_heures": 8760,
+      "fin_fenetre": "2026-08-31 21:00:00+00:00"
+    },
+    "hyperparametres": {
+      "n_estimators": 500,
+      "learning_rate": 0.05,
+      "num_leaves": 63,
+      "min_child_samples": 50,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "random_state": 42,
+      "verbose": -1
+    },
+    "lightgbm_version": "4.6.0",
+    "date_entrainement_utc": "2026-12-15T21:41:36+00:00"
+  },
+  "H+24": {
+    "horizon_heures": 24,
+    "variables": [
+      "conso_lag_24h",
+      "conso_lag_168h",
+      "conso_moy_24h",
+      "conso_moy_168h",
+      "conso_std_24h",
+      "temp_cible",
+      "temp_moy_24h",
+      "temp_delta_24h",
+      "heure",
+      "jour_semaine",
+      "mois",
+      "jour_annee",
+      "week_end",
+      "ferie",
+      "veille_ferie",
+      "lendemain_ferie",
+      "heure_sin",
+      "heure_cos",
+      "jsem_sin",
+      "jsem_cos",
+      "an_sin",
+      "an_cos"
+    ],
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "fichiers": {
+      "0.1": "lgbm_h24_q10.txt",
+      "0.5": "lgbm_h24_q50.txt",
+      "0.9": "lgbm_h24_q90.txt"
+    },
+    "periode_cibles_entrainement": [
+      "2012-01-08 22:00:00+00:00",
+      "2026-08-31 21:00:00+00:00"
+    ],
+    "n_lignes_entrainement": 128376,
+    "calibration": {
+      "methode": "cqr_abs",
+      "niveau": 0.8,
+      "decalage": 391.46868246170925,
+      "fenetre_heures": 8760,
+      "fin_fenetre": "2026-08-31 21:00:00+00:00"
+    },
+    "hyperparametres": {
+      "n_estimators": 500,
+      "learning_rate": 0.05,
+      "num_leaves": 63,
+      "min_child_samples": 50,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "random_state": 42,
+      "verbose": -1
+    },
+    "lightgbm_version": "4.6.0",
+    "date_entrainement_utc": "2026-12-15T21:42:01+00:00"
+  }
+}
