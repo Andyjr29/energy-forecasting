@@ -11,6 +11,7 @@ dependencies = [
     "matplotlib",
     "holidays",
     "statsforecast",
+    "lightgbm",
 ]
 
 [dependency-groups]

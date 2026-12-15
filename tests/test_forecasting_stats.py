@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("statsforecast")
 
-from statsforecast.models import AutoETS, SeasonalNaive  # noqa: E402
+from statsforecast.models import MSTL, AutoETS, SeasonalNaive  # noqa: E402
 
 from src.forecasting import previsions_statsforecast  # noqa: E402
 
@@ -41,8 +41,17 @@ def test_origines_horizons_et_bornes():
     assert {"p10", "p50", "p90"} <= set(res.columns)
 
 
-def test_absence_de_fuite_avec_modele_ajuste():
-    modeles = [AutoETS(season_length=24, alias="autoets")]
+FABRIQUES = {
+    "autoets": lambda: AutoETS(season_length=24, alias="autoets"),
+    "mstl": lambda: MSTL(
+        season_length=[24, 168], trend_forecaster=AutoETS(model="ZZN"), alias="mstl"
+    ),
+}
+
+
+@pytest.mark.parametrize("nom", ["autoets", "mstl"])
+def test_absence_de_fuite_avec_modele_ajuste(nom):
+    modeles = [FABRIQUES[nom]()]
     ref = previsions_statsforecast(serie(), modeles, DEBUT, FIN, input_size=24 * 60)
     cutoffs = sorted(ref["cutoff"].unique().to_list())
     coupure = cutoffs[3]

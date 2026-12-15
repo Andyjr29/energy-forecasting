@@ -97,3 +97,70 @@ def previsions_statsforecast(
             )
         )
     return pl.concat(morceaux)
+
+
+# --- LightGBM : régression par quantiles -----------------------------------------------------
+
+QUANTILES = (0.1, 0.5, 0.9)
+COLONNES_EXCLUES = {"ts_utc", "origine_utc", "y", "conso_interpolee"}
+# Valeurs initiales usuelles, sans optimisation des hyperparamètres
+PARAMS_LGBM = {
+    "n_estimators": 500,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_child_samples": 50,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "random_state": 42,
+    "verbose": -1,
+}
+
+
+def colonnes_features(jeu: pl.DataFrame, sans_temperature: bool = False) -> list[str]:
+    "Colonnes explicatives d'un jeu de features (cible, dates et indicateurs exclus)."
+    colonnes = [c for c in jeu.columns if c not in COLONNES_EXCLUES]
+    if sans_temperature:
+        colonnes = [c for c in colonnes if not c.startswith("temp_")]
+    return colonnes
+
+
+def _matrice(jeu: pl.DataFrame, colonnes: list[str]):
+    return jeu.select([pl.col(c).cast(pl.Float64) for c in colonnes]).to_pandas()
+
+
+def entrainer_lightgbm_quantiles(
+    train: pl.DataFrame,
+    colonnes: list[str],
+    quantiles: tuple[float, ...] = QUANTILES,
+    params: dict | None = None,
+) -> dict:
+    "Entraîne un modèle LightGBM par quantile (objectif quantile)."
+    from lightgbm import LGBMRegressor
+
+    params = {**PARAMS_LGBM, **(params or {})}
+    x = _matrice(train, colonnes)
+    return {
+        q: LGBMRegressor(objective="quantile", alpha=q, **params).fit(x, train["y"].to_numpy())
+        for q in quantiles
+    }
+
+
+def predire_quantiles(modeles: dict, test: pl.DataFrame, colonnes: list[str]) -> pl.DataFrame:
+    """Prévisions par quantile, colonnes p10, p50, p90 (selon les quantiles entraînés).
+
+    Avec trois quantiles, une colonne `croisement` signale les lignes où les quantiles bruts
+    n'étaient pas ordonnés ; les valeurs retournées sont alors triées (p10 <= p50 <= p90).
+    """
+    import numpy as np
+
+    quantiles = sorted(modeles)
+    x = _matrice(test, colonnes)
+    brut = np.column_stack([modeles[q].predict(x) for q in quantiles])
+    sortie = test.select("ts_utc", "y")
+    if len(quantiles) == 3:
+        croisement = (brut[:, 0] > brut[:, 1]) | (brut[:, 1] > brut[:, 2])
+        brut = np.sort(brut, axis=1)
+        sortie = sortie.with_columns(pl.Series("croisement", croisement))
+    noms = [f"p{round(q * 100)}" for q in quantiles]
+    return sortie.with_columns([pl.Series(nom, brut[:, i]) for i, nom in enumerate(noms)])
