@@ -49,3 +49,16 @@ def test_evaluation_prevision_parfaite():
     donnees = jeu().with_columns(pl.col("y").alias("pred"))
     res = evaluer_par_pli(donnees, generer_plis(2021, 2022, FIN), 1, "pred")
     assert res["mape_pct"].to_list() == [0.0, 0.0]
+
+
+def test_pinball_et_intervalle():
+    from src.backtest import perte_pinball, qualite_intervalle
+
+    df = pl.DataFrame(
+        {"y": [100.0, 200.0], "p": [90.0, 220.0], "lo": [95.0, 205.0], "hi": [105.0, 215.0]}
+    )
+    # tau = 0.9 : erreur +10 -> 9 ; erreur -20 -> (0.9 - 1) * -20 = 2 ; moyenne = 5.5
+    assert perte_pinball(df, "p", 0.9) == pytest.approx(5.5)
+    q = qualite_intervalle(df, "lo", "hi")
+    assert q["couverture"] == pytest.approx(0.5)
+    assert q["largeur_rel_pct"] == pytest.approx((10 / 100 + 10 / 200) / 2 * 100)

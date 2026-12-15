@@ -60,3 +60,23 @@ def evaluer_par_pli(
             test = test.filter(~pl.col("conso_interpolee"))  # pas d'évaluation sur valeurs comblées
         lignes.append({"pli": pli.nom, **metriques(test, colonne_pred)})
     return pl.DataFrame(lignes)
+
+
+def perte_pinball(
+    jeu: pl.DataFrame, colonne_pred: str, tau: float, colonne_cible: str = "y"
+) -> float:
+    "Perte pinball moyenne (MW) du quantile de niveau tau."
+    e = pl.col(colonne_cible) - pl.col(colonne_pred)
+    return jeu.select(pl.when(e >= 0).then(tau * e).otherwise((tau - 1) * e).mean()).item()
+
+
+def qualite_intervalle(
+    jeu: pl.DataFrame, col_basse: str, col_haute: str, colonne_cible: str = "y"
+) -> dict:
+    "Couverture empirique (part des cibles dans l'intervalle) et largeur relative moyenne (%)."
+    y = pl.col(colonne_cible)
+    res = jeu.select(
+        ((y >= pl.col(col_basse)) & (y <= pl.col(col_haute))).mean().alias("couverture"),
+        ((pl.col(col_haute) - pl.col(col_basse)) / y).mean().mul(100).alias("largeur_rel_pct"),
+    )
+    return res.row(0, named=True)

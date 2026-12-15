@@ -1,5 +1,7 @@
 # Prévisions de référence (baselines) du projet.
 # Les modèles StatsForecast et LightGBM seront ajoutés aux étapes suivantes.
+from datetime import datetime, timedelta
+
 import polars as pl
 
 # Nom de la baseline -> colonne du jeu de features contenant la prévision naïve
@@ -13,3 +15,85 @@ BASELINES = {
 def baselines_disponibles(jeu: pl.DataFrame) -> dict[str, str]:
     "Baselines utilisables pour un jeu donné (la persistance n'existe qu'à H+1)."
     return {nom: col for nom, col in BASELINES.items() if col in jeu.columns}
+
+
+def modeles_statistiques(season_length: int = 24) -> list:
+    "Modèles StatsForecast évalués : AutoETS saisonnier et MSTL (saisonnalités 24 h et 168 h)."
+    from statsforecast.models import MSTL, AutoETS
+
+    return [
+        AutoETS(season_length=season_length, alias="autoets"),
+        MSTL(
+            season_length=[season_length, 7 * season_length],
+            trend_forecaster=AutoETS(model="ZZN"),
+            alias="mstl",
+        ),
+    ]
+
+
+def previsions_statsforecast(
+    serie: pl.DataFrame,
+    modeles: list,
+    debut_test: datetime,
+    fin_test: datetime,
+    input_size: int | None = None,
+    h: int = 24,
+    pas: int = 25,
+    niveau: int = 80,
+) -> pl.DataFrame:
+    """Prévisions StatsForecast sur un pli, à origines espacées de `pas` heures.
+
+    Un pas de 25 h fait tourner l'heure d'origine d'un jour à l'autre. Les modèles sont ajustés
+    une seule fois (refit=False) sur les données précédant la première origine, puis mis à jour
+    à chaque origine avec les seules observations disponibles à cette date.
+    Retourne les horizons 1 et h : colonnes modele, cutoff, pas_horizon, ts_utc (cible), y, p10, p50, p90
+    (les quantiles 10 % et 90 % sont les bornes de l'intervalle central de niveau 80 %).
+    """
+    from statsforecast import StatsForecast
+
+    fin_serie = fin_test - timedelta(hours=1)
+    df = (
+        serie.filter(pl.col("ts_utc") <= fin_serie)
+        .select(
+            pl.lit("fr").alias("unique_id"),
+            pl.col("ts_utc").dt.replace_time_zone(None).alias("ds"),
+            pl.col("conso_mw").alias("y"),
+        )
+        .to_pandas()
+    )
+    dernier_cutoff = fin_serie - timedelta(hours=h)
+    premier_cutoff_min = debut_test - timedelta(hours=1)
+    n_windows = int((dernier_cutoff - premier_cutoff_min) / timedelta(hours=pas)) + 1
+
+    sf = StatsForecast(models=modeles, freq="h", n_jobs=1)
+    cv = sf.cross_validation(
+        df=df,
+        h=h,
+        step_size=pas,
+        n_windows=n_windows,
+        refit=False,
+        level=[niveau],
+        input_size=input_size,
+    )
+    cv = pl.from_pandas(cv).with_columns(
+        pl.col("ds").dt.replace_time_zone("UTC").alias("ts_utc"),
+        pl.col("cutoff").dt.replace_time_zone("UTC"),
+        (pl.col("ds") - pl.col("cutoff")).dt.total_hours().alias("pas_horizon"),
+    )
+    cv = cv.filter(pl.col("pas_horizon").is_in([1, h]))
+    morceaux = []
+    for modele in modeles:
+        nom = modele.alias
+        morceaux.append(
+            cv.select(
+                pl.lit(nom).alias("modele"),
+                "cutoff",
+                "pas_horizon",
+                "ts_utc",
+                "y",
+                pl.col(f"{nom}-lo-{niveau}").alias("p10"),
+                pl.col(nom).alias("p50"),
+                pl.col(f"{nom}-hi-{niveau}").alias("p90"),
+            )
+        )
+    return pl.concat(morceaux)
