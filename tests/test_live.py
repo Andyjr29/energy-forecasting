@@ -116,3 +116,20 @@ def test_meteo_ancienne_non_requise():
         complet.filter(pl.col("ts_utc") <= origine).select("ts_utc", "conso_mw"), meteo, origine, 24
     )
     assert ligne.height == 1
+
+
+def test_parser_conso_unite_milliseconde_et_entiers():
+    brut = pl.DataFrame(
+        {
+            "date_heure": [
+                datetime(2026, 5, 1, 0, 15, tzinfo=UTC),
+                datetime(2026, 5, 1, 0, 0, tzinfo=UTC),
+            ],
+            "consommation": [51000, 50000],
+        },
+        schema={"date_heure": pl.Datetime("ms", "UTC"), "consommation": pl.Int64},
+    )
+    out = parser_conso(brut)
+    assert out.schema["ts_utc"] == pl.Datetime("us", "UTC")
+    assert out.schema["consommation"] == pl.Float64
+    assert out["consommation"].to_list() == [50000.0, 51000.0]

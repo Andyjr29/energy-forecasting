@@ -48,6 +48,7 @@ def parser_conso(df: pl.DataFrame) -> pl.DataFrame:
         ts = pl.col("date_heure").dt.replace_time_zone("UTC")
     else:
         ts = pl.col("date_heure").dt.convert_time_zone("UTC")
+    ts = ts.dt.cast_time_unit("us")  # unité homogène (l'API peut renvoyer des millisecondes)
     return (
         df.select(ts.alias("ts_utc"), pl.col("consommation").cast(pl.Float64))
         .filter(pl.col("consommation").is_not_null())

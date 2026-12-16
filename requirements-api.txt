@@ -1,0 +1,10 @@
+fastapi==0.165.0
+uvicorn==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
+polars==1.35.2
+pyarrow==23.0.1
+pandas==2.2.3
+numpy==2.4.6
+lightgbm==4.6.0
+holidays==0.109
