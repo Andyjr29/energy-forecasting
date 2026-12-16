@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from api.schemas import PrevisionReponse, SanteReponse
 from api.service import DonneesObsoletes, ServicePrevision, SourceIndisponible, SourcesReelles
 from src.inference import charger_modeles
+from src.monitoring import Journal
 
 RACINE = Path(__file__).resolve().parents[1]
 
@@ -30,6 +31,7 @@ def construire_service_par_defaut() -> ServicePrevision:
         references,
         sources,
         retard_max_heures=float(os.environ.get("RETARD_MAX_HEURES", 3)),
+        journal=Journal(os.environ.get("JOURNAL_PREVISIONS", RACINE / "logs" / "previsions.jsonl")),
     )
 
 

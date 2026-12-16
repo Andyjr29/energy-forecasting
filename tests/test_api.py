@@ -129,3 +129,24 @@ def test_donnees_obsoletes_donnent_503(modeles_et_references):
     with TestClient(creer_app(obsolete)) as client:
         r = client.get("/forecast", params={"horizon": 1})
         assert r.status_code == 503 and "obsolètes" in r.json()["detail"]
+
+
+def test_journalisation_sans_doublon(modeles_et_references, tmp_path):
+    from src.monitoring import Journal, lire_journal
+
+    modeles, refs = modeles_et_references
+    origine = DEBUT + timedelta(hours=N - 30)
+    journal = Journal(tmp_path / "previsions.jsonl")
+    svc = ServicePrevision(
+        modeles,
+        refs,
+        SourcesFictives(origine),
+        retard_max_heures=3.0,
+        maintenant=lambda: origine + timedelta(hours=1.5),
+        journal=journal,
+    )
+    for _ in range(3):
+        svc.prevoir(1)
+    svc.prevoir(24)
+    df = lire_journal(tmp_path / "previsions.jsonl")
+    assert df.height == 2 and sorted(df["horizon_heures"].to_list()) == [1, 24]

@@ -14,3 +14,5 @@ __pycache__/
 
 # Secrets
 .env
+logs/
+monitoring/donnees/

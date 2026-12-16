@@ -12,6 +12,7 @@ import polars as pl
 
 from src import inference, live, weather
 from src.alertes import evaluer_alertes
+from src.monitoring import Journal
 
 
 class DonneesObsoletes(Exception):
@@ -81,12 +82,14 @@ class ServicePrevision:
         sources,
         retard_max_heures: float = 3.0,
         maintenant: Callable[[], datetime] = lambda: datetime.now(UTC),
+        journal: Journal | None = None,
     ):
         self.modeles = modeles
         self.references = references
         self.sources = sources
         self.retard_max_heures = retard_max_heures
         self.maintenant = maintenant
+        self.journal = journal
 
     @property
     def horizons(self) -> list[int]:
@@ -105,7 +108,7 @@ class ServicePrevision:
         ligne = live.construire_features_live(conso_h, self.sources.meteo(), origine, horizon)
         resultat = inference.predire(self.modeles[horizon], ligne)
         alertes = evaluer_alertes(ligne, resultat, self.references[str(horizon)])
-        return {
+        reponse = {
             "horizon_heures": horizon,
             "origine_utc": origine,
             "cible_utc": resultat["ts_cible"],
@@ -121,6 +124,12 @@ class ServicePrevision:
             "alertes": alertes,
             "modele_entraine_le": self.modeles[horizon]["meta"]["date_entrainement_utc"],
         }
+        if self.journal is not None:
+            try:
+                self.journal.ajouter(reponse)
+            except OSError:
+                pass  # la journalisation ne doit jamais empêcher de répondre
+        return reponse
 
     def sante(self) -> dict:
         return {

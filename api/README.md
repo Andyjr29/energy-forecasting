@@ -47,3 +47,13 @@ Docker : `docker build -t energy-forecast-api .` puis `docker run -p 8000:8000 e
 - Les modèles sont entraînés sur des cibles allant jusqu'au 31/08/2026 et ne sont pas réentraînés automatiquement.
 - La température d'entraînement provient de réanalyses ; la production utilise les prévisions Open-Meteo (écart mesuré : biais moyen de +0,86 °C sur six jours).
 - Les intervalles calibrés sont améliorés mais non strictement calibrés (couverture instable d'une année à l'autre).
+
+## Journal des prévisions et suivi
+
+Chaque nouvelle prévision (horizon, origine, version du modèle) est ajoutée à un journal JSON Lines, sans doublon.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `JOURNAL_PREVISIONS` | `logs/previsions.jsonl` | Fichier du journal (à monter comme volume sous Docker : `-v $(pwd)/logs:/app/logs`) |
+
+Le suivi (rapprochement avec les observations, MAPE et couverture glissants, alertes de dérive) est décrit dans le notebook 10 ; le tableau de bord se lance avec `streamlit run monitoring/dashboard.py` (variables `DONNEES_MONITORING` et `REFERENCE_MONITORING`).

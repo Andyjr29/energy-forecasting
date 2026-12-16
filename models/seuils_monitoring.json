@@ -1,0 +1,10 @@
+{
+  "couverture_min_7j": {
+    "1": 0.6429,
+    "24": 0.5
+  },
+  "n_min_jour": 12,
+  "n_min_fenetre": 84,
+  "fenetre_jours": 7,
+  "source": "5e centile de la couverture glissante sur 7 jours (backtest calibré 2019-2026)"
+}
