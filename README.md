@@ -82,4 +82,4 @@ Suivi : `python scripts/actualiser_suivi.py` (chaque jour), `streamlit run monit
 - La température d'entraînement provient de réanalyses ; la production utilise des prévisions (biais moyen de +0,86 °C de l'API par rapport à l'archive sur six jours).
 - Seuls H+1 et H+24 sont modélisés (pas d'horizons intermédiaires).
 - Les seuils d'alerte reposent sur un historique unique et sont provisoires.
-- L'image Docker n'a pas été construite et la CI n'a pas encore été exécutée sur GitHub.
+- L'image Docker a été construite et la CI a été exécutée sur GitHub.
