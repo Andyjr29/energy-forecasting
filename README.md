@@ -1,3 +1,5 @@
+[![CI](https://github.com/Andyjr29/energy-forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/Andyjr29/energy-forecasting/actions/workflows/ci.yml)
+
 # Prévision de la demande électrique (France) à H+1 et H+24
 
 Prévision de la consommation nationale d'électricité (MW) à **H+1** et **H+24**, avec un **intervalle P10 – P90 calibré**, exposée par une API FastAPI alimentée par la consommation récente (RTE éCO2mix via ODRÉ) et la météo (Open-Meteo), avec suivi de la dérive.
@@ -83,3 +85,13 @@ Suivi : `python scripts/actualiser_suivi.py` (chaque jour), `streamlit run monit
 - Seuls H+1 et H+24 sont modélisés (pas d'horizons intermédiaires).
 - Les seuils d'alerte reposent sur un historique unique et sont provisoires.
 - L'image Docker a été construite et la CI a été exécutée sur GitHub.
+
+## Auteur
+
+**Anderson SIMO**
+- GitHub : [@Andyjr29](https://github.com/Andyjr29)
+- LinkedIn : [Anderson SIMO](https://www.linkedin.com/in/anderson-simo-987b7a227/)
+
+## Licence
+
+MIT
