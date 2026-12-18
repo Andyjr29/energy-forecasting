@@ -185,3 +185,54 @@ def alertes_derive(
         if ligne["n_alertes"] > 0:
             ajouter("alertes_emises_par_l_api", "information", float(ligne["n_alertes"]), 0.0)
     return pl.DataFrame(lignes, schema=SCHEMA_ALERTES)
+
+
+def actualiser(
+    journal_chemin,
+    observations: pl.DataFrame,
+    reference: dict,
+    seuils: dict,
+    dossier_sortie,
+    rejeu_rapproche: pl.DataFrame | None = None,
+) -> dict:
+    """Met à jour les fichiers lus par le tableau de bord (rapproché, métriques quotidiennes, alertes).
+
+    `observations` : heures complètes (ts_utc, conso_mw). `rejeu_rapproche` : prévisions rejouées déjà
+    rapprochées, étiquetées « rejeu ». Sans aucune prévision rapprochée, rien n'est écrit.
+    """
+    rapproches = []
+    if rejeu_rapproche is not None:
+        rapproches.append(rejeu_rapproche.with_columns(pl.lit("rejeu").alias("source")))
+    n_journal = 0
+    if Path(journal_chemin).exists():
+        previsions = lire_journal(journal_chemin)
+        n_journal = previsions.height
+        if not previsions.is_empty():
+            api = rapprocher(previsions, observations)
+            if not api.is_empty():
+                rapproches.append(api.with_columns(pl.lit("api").alias("source")))
+    if not rapproches:
+        return {"n_journal": n_journal, "n_rapproches": 0, "n_alertes": 0, "ecrit": False}
+
+    rapproche = pl.concat(rapproches, how="diagonal_relaxed")
+    jours = int(seuils.get("fenetre_jours", 7))
+    quotidiennes = metriques_glissantes(metriques_quotidiennes(rapproche), jours)
+    alertes = alertes_derive(
+        quotidiennes,
+        reference,
+        couverture_min={int(h): v for h, v in seuils.get("couverture_min_7j", {}).items()},
+        n_min_jour=int(seuils.get("n_min_jour", 12)),
+        n_min_fenetre=int(seuils.get("n_min_fenetre", 84)),
+        jours=jours,
+    )
+    dossier = Path(dossier_sortie)
+    dossier.mkdir(parents=True, exist_ok=True)
+    rapproche.write_parquet(dossier / "rapproche.parquet")
+    quotidiennes.write_parquet(dossier / "quotidiennes.parquet")
+    alertes.write_parquet(dossier / "alertes.parquet")
+    return {
+        "n_journal": n_journal,
+        "n_rapproches": rapproche.height,
+        "n_alertes": alertes.height,
+        "ecrit": True,
+    }

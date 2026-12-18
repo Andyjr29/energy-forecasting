@@ -1,0 +1,15 @@
+# Dépendances de l'intégration continue (StatsForecast exclu : ses tests sont ignorés s'il est absent)
+polars
+pyarrow
+pandas
+numpy
+httpx
+fastapi
+uvicorn
+lightgbm
+scikit-learn
+holidays
+matplotlib
+streamlit
+ruff
+pytest

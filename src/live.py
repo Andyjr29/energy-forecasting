@@ -72,6 +72,13 @@ def agreger_horaire(conso: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+def heures_completes(brut: pl.DataFrame) -> pl.DataFrame:
+    "Heures entièrement observées (ts_utc, conso_mw) à partir d'un export brut du jeu temps réel."
+    conso = parser_conso(brut)
+    n_attendu = int(timedelta(hours=1) / pas_modal(conso))
+    return agreger_horaire(conso).filter(pl.col("n_obs") == n_attendu).select("ts_utc", "conso_mw")
+
+
 def derniere_origine_complete(horaire: pl.DataFrame, n_attendu: int) -> datetime:
     "Dernière heure entièrement observée (toutes les observations attendues présentes)."
     completes = horaire.filter(pl.col("n_obs") == n_attendu)

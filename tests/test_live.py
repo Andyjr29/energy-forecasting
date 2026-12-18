@@ -133,3 +133,21 @@ def test_parser_conso_unite_milliseconde_et_entiers():
     assert out.schema["ts_utc"] == pl.Datetime("us", "UTC")
     assert out.schema["consommation"] == pl.Float64
     assert out["consommation"].to_list() == [50000.0, 51000.0]
+
+
+def test_heures_completes_depuis_export_brut():
+    from src.live import heures_completes
+
+    debut = datetime(2026, 5, 1, tzinfo=UTC)
+    brut = pl.DataFrame(
+        {
+            "date_heure": [debut + timedelta(minutes=15 * i) for i in range(10)],
+            "consommation": [100, 100, 100, 100, 200, 200, 200, 200, 300, 300],
+        },
+        schema={"date_heure": pl.Datetime("ms", "UTC"), "consommation": pl.Int64},
+    )
+    out = heures_completes(brut)
+    assert out["conso_mw"].to_list() == [
+        100.0,
+        200.0,
+    ]  # la dernière heure (2 quarts d'heure) est incomplète
