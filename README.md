@@ -78,8 +78,8 @@ Suivi : `python scripts/actualiser_suivi.py` (chaque jour), `streamlit run monit
 
 ## Limites connues
 
-- Les modèles sont entraînés sur des cibles allant jusqu'au **31/08/2026**. Au 17/12/2026, le jeu temps réel ne contenait qu'environ 47 jours de mesures (depuis le 01/11/2026) et aucun recouvrement avec le jeu consolidé : les données de septembre et octobre 2026 ne sont donc plus disponibles par cette voie. `scripts/collecter_conso.py` archive la consommation horaire chaque jour pour éviter une telle perte.
-- **H+1 hors échantillon** : MAPE de 1,160 %, supérieur au backtest (0,745 %), avec une couverture calibrée de 0,634. La cause n'est pas établie ; la comparaison entre données consolidées et temps réel n'a pas pu être faite (aucun recouvrement).
+- Les modèles sont entraînés sur des cibles allant jusqu'au **31/08/2026** et ne sont pas réentraînés automatiquement. Le jeu consolidé a depuis été actualisé (jusqu'au 31/10/2026) : la validation sur cette période est décrite dans le notebook 13. Le jeu temps réel, lui, ne contenait qu'environ 47 jours de mesures au 17/12/2026 : `scripts/collecter_conso.py` archive la consommation horaire chaque jour pour que la période récente reste disponible lorsque le jeu consolidé tarde à être publié.
+- **H+1 hors échantillon** : MAPE de 1,160 % sur 33 jours (novembre et décembre 2026), supérieur au backtest (0,745 %), avec une couverture calibrée de 0,634. La cause n'est pas établie ; l'écart entre données consolidées et temps réel n'a pas encore été mesuré (voir notebook 13).
 - **H+24** : surestimation moyenne d'environ 1,2 % observée sur deux fenêtres indépendantes (étape 9 et validation prolongée), même avec une météo d'archive.
 - La température d'entraînement provient de réanalyses ; la production utilise des prévisions (biais moyen de +0,86 °C de l'API par rapport à l'archive sur six jours).
 - Seuls H+1 et H+24 sont modélisés (pas d'horizons intermédiaires).
