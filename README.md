@@ -1,8 +1,6 @@
-[![CI](https://github.com/Andyjr29/energy-forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/Andyjr29/energy-forecasting/actions/workflows/ci.yml)
-
 # Prévision de la demande électrique (France) à H+1 et H+24
 
-Prévision de la consommation nationale d'électricité (MW) à **H+1** et **H+24**, avec un **intervalle P10 – P90 calibré**, exposée par une API FastAPI alimentée par la consommation récente (RTE éCO2mix via ODRÉ) et la météo (Open-Meteo), avec suivi de la dérive.
+Prévision de la consommation nationale d'électricité (MW) à **H+1** et **H+24**, avec un **intervalle P10 – P90 calibré**, exposée par une API FastAPI alimentée par la consommation récente (RTE éCO2mix via ODRÉ) et la météo (Open-Meteo), avec suivi de la dérive et application Streamlit.
 
 Objectif initial : limiter le coût des écarts de prévision (jusqu'à 100 k€ par heure selon le cahier des charges) avec un **MAPE inférieur à 3 % à H+1**, validé sans fuite temporelle.
 
@@ -15,11 +13,20 @@ Tous les chiffres proviennent des notebooks exécutés (dossier `notebooks/`).
 | **Backtest à origine glissante** (9 plis annuels, toutes les heures, LightGBM) | 2018 – 08/2026 | **MAPE 0,745 %** | **MAPE 1,714 %** |
 | Meilleure baseline (persistance à H+1, même heure la veille à H+24) | idem | 3,415 % | 5,300 % |
 | Baseline saisonnière J-7 | idem | 6,494 % | 6,494 % |
-| **Hors échantillon** (modèles figés, météo d'archive) | 08/11 – 10/12/2026 | MAPE 1,160 % (naïf : 2,902 %) | MAPE 1,958 % (naïf : 5,389 %) |
+| **Hors échantillon** (modèles figés, météo d'archive, 2 545 heures par horizon) | 01/09 – 15/12/2026 | **MAPE 0,954 %** (naïf : 3,308 %) | **MAPE 1,595 %** (naïf : 4,887 %) |
+
+Hors échantillon, par source de consommation :
+
+| Source (période) | MAPE H+1 | MAPE H+24 |
+|---|---|---|
+| Consolidé (septembre – octobre) | 0,780 % | 1,253 % |
+| Temps réel (novembre – décembre) | 1,191 % | 2,058 % (biais de +1,4 %) |
+
+L'erreur augmente sur la période temps réel. La cause (changement de source ou évolution réelle, la saison jouant aussi à H+24) n'est pas établie.
 
 Sur les mêmes heures cibles (2023 – 2026, une origine par jour), le modèle statistique MSTL obtient 0,744 % à H+1 (LightGBM : 0,805 %), mais 3,647 % à H+24 (LightGBM : 1,727 %).
 
-**Intervalles P10 – P90 (niveau visé : 0,80)** : couverture de 0,676 (H+1) et 0,592 (H+24) avant calibration, de **0,788 et 0,796** après calibration conforme (backtest 2019 – 2026). Hors échantillon : 0,634 (H+1) et 0,788 (H+24).
+**Intervalles P10 – P90 (niveau visé : 0,80)** : couverture de 0,676 (H+1) et 0,592 (H+24) avant calibration, de **0,788 et 0,796** après calibration conforme (backtest 2019 – 2026). Hors échantillon (01/09 – 15/12/2026) : 0,699 (H+1) et 0,817 (H+24) ; une calibration adaptative sur 30 jours porte la couverture à H+1 à 0,778.
 
 ## Architecture
 
@@ -37,7 +44,7 @@ ODRÉ éCO2mix (consolidé + temps réel)   Open-Meteo (archive + prévisions, 8
                          API FastAPI (/forecast, /health) -- Docker --> journal des prévisions
                                                               |
                           Monitoring : rapprochement, MAPE et couverture glissants,
-                                       alertes de dérive, tableau de bord Streamlit
+                                       alertes de dérive ; application Streamlit
 ```
 
 ## Structure du dépôt
@@ -46,12 +53,12 @@ ODRÉ éCO2mix (consolidé + temps réel)   Open-Meteo (archive + prévisions, 8
 src/            weather.py, features.py, forecasting.py, backtest.py, calibration.py,
                 live.py, inference.py, alertes.py, monitoring.py, collecte.py
 api/            main.py (application), service.py, schemas.py, README.md
-monitoring/     dashboard.py (Streamlit)
+monitoring/     dashboard.py (application Streamlit), requirements.txt, snapshot/
 scripts/        collecter_conso.py, actualiser_suivi.py
 models/         modèles LightGBM, metadata.json, références d'alerte et de monitoring
 tests/          tests anti-fuite temporelle, contrat de l'API, monitoring, calibration, ...
-notebooks/      étapes 00 à 12 (données, variables, benchmark, API, monitoring, validation)
-docs/           procédure de réentraînement
+notebooks/      étapes 00 à 14 (données, variables, benchmark, API, monitoring, validation, bilan)
+docs/           déploiement, procédure de réentraînement
 ```
 
 ## Utilisation
@@ -63,11 +70,13 @@ curl "http://localhost:8000/forecast?horizon=1"
 curl "http://localhost:8000/health"
 ```
 
-Docker (image non construite à ce jour) : `docker build -t energy-forecast-api .` puis `docker run -p 8000:8000 energy-forecast-api`. Détails, codes d'erreur et variables d'environnement : `api/README.md`.
+Docker : `docker build -t energy-forecast-api .` puis `docker run -p 8000:8000 energy-forecast-api` ; la CI construit, teste et publie l'image (voir `docs/deploiement.md`).
+
+Application Streamlit : `pip install -r monitoring/requirements.txt` puis `streamlit run monitoring/dashboard.py` ; déploiement sur Streamlit Community Cloud décrit dans `docs/deploiement.md`.
 
 Tests et qualité (environnement de développement : `requirements-ci.txt`) : `ruff check . && ruff format --check . && pytest -q`.
 
-Suivi : `python scripts/actualiser_suivi.py` (chaque jour), `streamlit run monitoring/dashboard.py`. Archive de la consommation : `python scripts/collecter_conso.py` (chaque jour, voir ci-dessous).
+Suivi : `python scripts/actualiser_suivi.py` (chaque jour). Archive de la consommation : `python scripts/collecter_conso.py` (chaque jour).
 
 ## Méthodologie
 
@@ -78,20 +87,11 @@ Suivi : `python scripts/actualiser_suivi.py` (chaque jour), `streamlit run monit
 
 ## Limites connues
 
-- Les modèles sont entraînés sur des cibles allant jusqu'au **31/08/2026** et ne sont pas réentraînés automatiquement. Le jeu consolidé a depuis été actualisé (jusqu'au 31/10/2026) : la validation sur cette période est décrite dans le notebook 13. Le jeu temps réel, lui, ne contenait qu'environ 47 jours de mesures au 17/12/2026 : `scripts/collecter_conso.py` archive la consommation horaire chaque jour pour que la période récente reste disponible lorsque le jeu consolidé tarde à être publié.
-- **H+1 hors échantillon** : MAPE de 1,160 % sur 33 jours (novembre et décembre 2026), supérieur au backtest (0,745 %), avec une couverture calibrée de 0,634. La cause n'est pas établie ; l'écart entre données consolidées et temps réel n'a pas encore été mesuré (voir notebook 13).
-- **H+24** : surestimation moyenne d'environ 1,2 % observée sur deux fenêtres indépendantes (étape 9 et validation prolongée), même avec une météo d'archive.
+- Les modèles sont entraînés sur des cibles allant jusqu'au **31/08/2026** et ne sont pas réentraînés automatiquement.
+- **Erreur plus élevée sur la période temps réel** (novembre – décembre) : H+1 à 1,191 % contre 0,780 % sur le consolidé (septembre – octobre). Le jeu temps réel (pas de 15 minutes, valeurs provisoires) n'a aucune heure commune avec le consolidé : l'écart entre sources n'a pas pu être mesuré. `scripts/collecter_conso.py` archive la consommation horaire pour pouvoir la comparer aux valeurs consolidées lorsqu'elles seront publiées.
+- **H+24** : surestimation moyenne de +1,4 % sur la période temps réel, observée sur plusieurs fenêtres, même avec une météo d'archive.
+- Couverture de l'intervalle à H+1 insuffisante hors échantillon (0,699) ; la calibration statique a été recalculée sur les douze derniers mois hors échantillon (voir `models/metadata.json`).
 - La température d'entraînement provient de réanalyses ; la production utilise des prévisions (biais moyen de +0,86 °C de l'API par rapport à l'archive sur six jours).
+- Une heure par an manque dans le jeu consolidé, à 00:00 UTC le dernier dimanche d'octobre (changement d'heure) ; elle est interpolée.
 - Seuls H+1 et H+24 sont modélisés (pas d'horizons intermédiaires).
 - Les seuils d'alerte reposent sur un historique unique et sont provisoires.
-- L'image Docker a été construite et la CI a été exécutée sur GitHub.
-
-## Auteur
-
-**Anderson SIMO**
-- GitHub : [@Andyjr29](https://github.com/Andyjr29)
-- LinkedIn : [Anderson SIMO](https://www.linkedin.com/in/anderson-simo-987b7a227/)
-
-## Licence
-
-MIT

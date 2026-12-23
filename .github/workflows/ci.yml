@@ -27,3 +27,36 @@ jobs:
         run: ruff format --check .
       - name: Tests
         run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: tests
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t energy-forecast-api:ci .
+      - name: Test de fumée du conteneur
+        run: |
+          docker run -d --name api -p 8000:8000 energy-forecast-api:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health > health.json; then break; fi
+            sleep 2
+          done
+          cat health.json
+          python3 -c "import json; d=json.load(open('health.json')); assert d['statut']=='ok' and d['horizons_disponibles']==[1,24], d"
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8000/forecast?horizon=2')" = "422"
+      - name: Journaux du conteneur en cas d'échec
+        if: failure()
+        run: docker logs api
+      - name: Publier l'image (GitHub Container Registry)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/energy-forecast-api
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag energy-forecast-api:ci "$IMAGE:latest"
+          docker tag energy-forecast-api:ci "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"

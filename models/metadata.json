@@ -44,9 +44,10 @@
     "calibration": {
       "methode": "cqr_abs",
       "niveau": 0.8,
-      "decalage": 155.19996726985846,
+      "decalage": 213.90982370238635,
       "fenetre_heures": 8760,
-      "fin_fenetre": "2026-08-31 21:00:00+00:00"
+      "fin_fenetre": "2026-12-15 23:00:00+00:00",
+      "recalibre_le": "2026-12-23"
     },
     "hyperparametres": {
       "n_estimators": 500,
@@ -60,7 +61,14 @@
       "verbose": -1
     },
     "lightgbm_version": "4.6.0",
-    "date_entrainement_utc": "2026-12-15T21:41:36+00:00"
+    "date_entrainement_utc": "2026-12-15T21:41:36+00:00",
+    "calibration_precedente": {
+      "methode": "cqr_abs",
+      "niveau": 0.8,
+      "decalage": 155.19996726985846,
+      "fenetre_heures": 8760,
+      "fin_fenetre": "2026-08-31 21:00:00+00:00"
+    }
   },
   "H+24": {
     "horizon_heures": 24,
@@ -106,9 +114,10 @@
     "calibration": {
       "methode": "cqr_abs",
       "niveau": 0.8,
-      "decalage": 391.46868246170925,
+      "decalage": 369.2096865481435,
       "fenetre_heures": 8760,
-      "fin_fenetre": "2026-08-31 21:00:00+00:00"
+      "fin_fenetre": "2026-12-15 23:00:00+00:00",
+      "recalibre_le": "2026-12-23"
     },
     "hyperparametres": {
       "n_estimators": 500,
@@ -122,6 +131,13 @@
       "verbose": -1
     },
     "lightgbm_version": "4.6.0",
-    "date_entrainement_utc": "2026-12-15T21:42:01+00:00"
+    "date_entrainement_utc": "2026-12-15T21:42:01+00:00",
+    "calibration_precedente": {
+      "methode": "cqr_abs",
+      "niveau": 0.8,
+      "decalage": 391.46868246170925,
+      "fenetre_heures": 8760,
+      "fin_fenetre": "2026-08-31 21:00:00+00:00"
+    }
   }
 }

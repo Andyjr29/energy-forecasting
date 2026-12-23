@@ -1,0 +1,9 @@
+# Dépendances de l'application Streamlit (déploiement sur Streamlit Community Cloud)
+streamlit
+polars==1.35.2
+pyarrow==23.0.1
+pandas==2.2.3
+numpy==2.4.6
+httpx==0.29.0
+lightgbm==4.6.0
+holidays==0.109

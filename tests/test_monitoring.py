@@ -114,13 +114,43 @@ def test_couverture_et_jours_incomplets():
     ).is_empty()  # trop peu de prévisions
 
 
+class ServiceFictif:
+    horizons = [1, 24]
+
+    def prevoir(self, horizon):
+        cible = datetime(2026, 12, 18, 12, tzinfo=UTC) + timedelta(hours=horizon)
+        return {
+            "horizon_heures": horizon,
+            "origine_utc": datetime(2026, 12, 18, 11, tzinfo=UTC),
+            "cible_utc": cible,
+            "cible_paris": cible,
+            "p10_mw": 58000.0,
+            "p50_mw": 60000.0,
+            "p90_mw": 62000.0,
+            "niveau_intervalle": 0.8,
+            "p10_brut_mw": 58500.0,
+            "p90_brut_mw": 61500.0,
+            "methode_calibration": "cqr_abs",
+            "retard_donnees_minutes": 30.0,
+            "alertes": ["croisement_quantiles"],
+            "modele_entraine_le": "2026-12-15T00:00:00+00:00",
+        }
+
+
+class ServiceEnPanne(ServiceFictif):
+    def prevoir(self, horizon):
+        raise RuntimeError("source indisponible")
+
+
 def test_tableau_de_bord_sans_et_avec_donnees(tmp_path, monkeypatch):
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest
 
     chemin = str(Path(__file__).resolve().parents[1] / "monitoring" / "dashboard.py")
     monkeypatch.setenv("DONNEES_MONITORING", str(tmp_path))
-    sans = AppTest.from_file(chemin).run(timeout=30)
+    sans = AppTest.from_file(chemin)
+    sans.session_state["service_injecte"] = ServiceFictif()
+    sans.run(timeout=30)
     assert not sans.exception and any("absentes" in w.value for w in sans.warning)
 
     prev, obs = donnees()
@@ -131,5 +161,29 @@ def test_tableau_de_bord_sans_et_avec_donnees(tmp_path, monkeypatch):
     rapproche.write_parquet(tmp_path / "rapproche.parquet")
     (tmp_path / "reference.json").write_text(json.dumps(REFERENCE), encoding="utf-8")
     monkeypatch.setenv("REFERENCE_MONITORING", str(tmp_path / "reference.json"))
-    avec = AppTest.from_file(chemin).run(timeout=30)
+    avec = AppTest.from_file(chemin)
+    avec.session_state["service_injecte"] = ServiceFictif()
+    avec.run(timeout=30)
     assert not avec.exception
+
+
+def test_onglet_prevision_en_direct(tmp_path, monkeypatch):
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+
+    chemin = str(Path(__file__).resolve().parents[1] / "monitoring" / "dashboard.py")
+    monkeypatch.setenv("DONNEES_MONITORING", str(tmp_path))
+    app = AppTest.from_file(chemin)
+    app.session_state["service_injecte"] = ServiceFictif()
+    app.run(timeout=30)
+    app.button[0].click().run(timeout=30)
+    assert not app.exception
+    valeurs = {m.label: m.value for m in app.metric}
+    assert valeurs["P50 (MW)"] == "60 000" and valeurs["P10 (MW)"] == "58 000"
+    assert any("croisement_quantiles" in w.value for w in app.warning)
+
+    panne = AppTest.from_file(chemin)
+    panne.session_state["service_injecte"] = ServiceEnPanne()
+    panne.run(timeout=30)
+    panne.button[0].click().run(timeout=30)
+    assert not panne.exception and any("source indisponible" in e.value for e in panne.error)

@@ -14,9 +14,12 @@ Cette procédure est une **recommandation** ; les déclencheurs et critères chi
 1. Archiver régulièrement la consommation temps réel : `python scripts/collecter_conso.py` (une fois par jour). Le jeu ODRÉ temps réel ne contenait qu'environ 47 jours de mesures au 17/12/2026.
 2. Vérifier si le jeu consolidé a été actualisé (dernière date disponible) ; le cas échéant, le retélécharger (notebook 01) et recomposer la série (notebooks 01 et 02).
 3. Compléter la météo d'archive pour la période (notebook 02) ; contrôler la continuité de la série (trous, heures interpolées).
-4. Entre les deux sources (consolidé demi-heure, temps réel quart d'heure), comparer les heures communes dès qu'il en existe et consigner l'écart.
+4. Entre les deux sources (consolidé demi-heure, temps réel quart d'heure), comparer les heures communes dès qu'il en existe (les heures archivées par `scripts/collecter_conso.py` seront comparables aux valeurs consolidées lorsqu'elles seront publiées) et consigner l'écart : à ce jour, l'erreur à H+1 est plus élevée sur le temps réel que sur le consolidé, sans que la cause (source ou évolution réelle) soit établie.
+5. Une heure manque chaque année à 00:00 UTC le dernier dimanche d'octobre dans le jeu consolidé (anomalie liée au changement d'heure) ; elle est interpolée et exclue des métriques.
 
 ## 3. Entraînement et calibration
+
+Une calibration adaptative (décalage recalculé sur les 30 derniers jours) a donné de meilleures couvertures à H+1 sur la validation étendue (0,778 contre 0,699 pour la calibration statique) ; elle n'est pas encore en production.
 
 1. Reconstruire les variables avec `src/features.py` (notebook 03).
 2. Évaluer le candidat avec le protocole de validation (`src/backtest.py`), puis **sur une période postérieure aux données d'entraînement** (notebook 11) : ne jamais valider sur des données d'entraînement.
