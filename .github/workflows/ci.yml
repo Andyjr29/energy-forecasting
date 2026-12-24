@@ -13,8 +13,8 @@ jobs:
       matrix:
         python-version: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -35,29 +35,22 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v5
-      - name: Contenu du contexte de construction
-        run: ls -la . models | head -40
+      - uses: actions/checkout@v4
       - name: Construire l'image
-        run: docker build --progress=plain --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t energy-forecast-api:ci .
-      - name: Démarrer le conteneur
-        run: docker run -d --name api -p 8000:8000 energy-forecast-api:ci
-      - name: Attendre le service
-        run: |
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8000/health > health.json; then
-              echo "Service prêt après $i essai(s)"
-              break
-            fi
-            sleep 2
-          done
-          docker ps -a
-          docker logs api
+        run: docker build -t energy-forecast-api:ci .
       - name: Test de fumée du conteneur
         run: |
+          docker run -d --name api -p 8000:8000 energy-forecast-api:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health > health.json; then break; fi
+            sleep 2
+          done
           cat health.json
           python3 -c "import json; d=json.load(open('health.json')); assert d['statut']=='ok' and d['horizons_disponibles']==[1,24], d"
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8000/forecast?horizon=2')" = "422"
+      - name: Journaux du conteneur en cas d'échec
+        if: failure()
+        run: docker logs api
       - name: Publier l'image (GitHub Container Registry)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
