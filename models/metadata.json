@@ -68,7 +68,7 @@
       "decalage": 213.90982370238635,
       "fenetre_heures": 8760,
       "fin_fenetre": "2026-12-15 23:00:00+00:00",
-      "recalibre_le": "2026-12-23"
+      "recalibre_le": "2026-12-24"
     }
   },
   "H+24": {
@@ -139,7 +139,7 @@
       "decalage": 369.2096865481435,
       "fenetre_heures": 8760,
       "fin_fenetre": "2026-12-15 23:00:00+00:00",
-      "recalibre_le": "2026-12-23"
+      "recalibre_le": "2026-12-24"
     }
   }
 }
